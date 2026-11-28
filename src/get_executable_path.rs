@@ -10,7 +10,22 @@ pub type ExecutablePath = PathBuf;
 
 /// Why the `try_` functions could not find the executable or the app root folder.
 ///
-/// The panicking functions panic with the same messages.
+/// The panicking functions panic with the same messages. The enum is `#[non_exhaustive]`: a `match` needs a wildcard
+/// arm.
+///
+/// # Examples
+///
+/// ```rust
+/// use app_root_folder::{AppRootFolderError, try_get_app_root_folder};
+///
+/// match try_get_app_root_folder() {
+///     Ok(root) => assert!(root.is_dir()),
+///     Err(AppRootFolderError::NoTargetFolder { path }) => {
+///         panic!("built by cargo, but no folder with target above {}", path.display())
+///     }
+///     Err(other) => panic!("{other}"),
+/// }
+/// ```
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum AppRootFolderError {

@@ -41,11 +41,13 @@ check` and `cargo package`. `just q-fast`: hooks only, no network. `just q-test`
 
 ## Release
 
-Version lives only in `Cargo.toml`. SemVer (while `0.x`: breaking or feature = minor, fix = patch). Steps: move
-`[Unreleased]` in `CHANGELOG.md` to the new version, bump `Cargo.toml` and `Cargo.lock`, land on `main` with green CI,
-then `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`. The tag runs `release.yml`: `just rel-check`, then
-`cargo publish` by crates.io trusted publishing (environment `release`), then the GitHub release from the changelog
-section. Never publish locally (`just rel-dry-run` only).
+Version lives only in `Cargo.toml`. SemVer (while `0.x`: breaking or feature = minor, fix = patch). Releases are
+automatic: a release is a pull request that moves `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - date`, bumps
+`Cargo.toml` and `Cargo.lock`, and lands on `main` with green CI. On every push to `main`, `release.yml` checks whether
+`vX.Y.Z` is tagged; if not, it runs `just rel-check`, the tests, `cargo semver-checks` (the bump must match the API
+change against the last crates.io release) and a publish dry run, then `cargo publish` by crates.io trusted publishing
+(environment `release`), then creates the tag and the GitHub release from the changelog section. Never tag or publish
+by hand (`just rel-dry-run` only); a version that is already tagged is never released again.
 [releases-and-versions](https://github.com/evocaslab/hq/blob/main/practices/releases-and-versions.md)
 
 - `needs.yaml` states what the repo needs per context; add a need in the same commit that introduces it.

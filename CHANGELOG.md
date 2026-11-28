@@ -12,12 +12,23 @@ All notable changes to this project are documented here. The format follows
   `v0.1.0` and `v0.1.1` keep their names but point at the rewritten commits. Published crates on crates.io are
   unchanged; a `git` dependency pinned by `rev` needs the tag instead. A clone from before that date needs
   `git fetch --force --tags` and a reset of `main`.
+- Releases are automatic: a version bump that lands on `main` is checked (tests, `cargo semver-checks`, publish dry
+  run), published to crates.io by trusted publishing, tagged, and gets a GitHub release from this changelog. A
+  `vX.Y.Z` tag pushed by hand no longer starts a release.
 
 ### Added
 
 - `try_get_executable_path`, `try_get_app_root_folder_by_executable` and `try_get_app_root_folder`: the same
   lookups returning `Result<_, AppRootFolderError>` instead of panicking. The error enum (`#[non_exhaustive]`, no new
   dependency) has one variant per former panic, with the same message; the panicking functions are unchanged.
+- Property tests (proptest): a build folder at any depth below `target` gives the project folder, and without the
+  cargo marker the executable's own folder is the root. Unit tests for the nearest `target` winning, the error
+  messages and `source()`, and `get_executable_path`. A doc example on `AppRootFolderError`.
+- CI runs clippy on Linux, macOS and Windows, so platform-only code is linted too.
+
+### Fixed
+
+- Going up from a build folder, a file named `target` no longer counts as the cargo target folder; only a folder does.
 
 ## [0.1.1] - 2026-10-25
 

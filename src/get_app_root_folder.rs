@@ -59,7 +59,8 @@ pub fn try_get_app_root_folder_by_executable(
         // The executable is in the target/..., we need to go up.
         main_folder_candidate
             .ancestors()
-            .find(|folder| folder.join("target").exists())
+            // A folder: a file named `target` is not a cargo target folder.
+            .find(|folder| folder.join("target").is_dir())
             .ok_or_else(|| AppRootFolderError::NoTargetFolder {
                 path: executable.clone(),
             })?
@@ -267,5 +268,131 @@ mod tests {
     #[test]
     fn try_running_app_has_an_existing_root_folder() {
         assert!(try_get_app_root_folder().unwrap().is_dir());
+    }
+
+    #[test]
+    fn a_file_named_target_is_not_a_target_folder() {
+        let scratch = Scratch::new("target_file");
+        let build = scratch.0.join("target").join("debug");
+        fs::create_dir_all(&build).unwrap();
+        fs::write(build.join(".cargo-lock"), "").unwrap();
+        // A file called `target` next to the executable must not stop the walk up.
+        fs::write(build.join("target"), "").unwrap();
+        let executable = executable_in(&build);
+        assert_eq!(get_app_root_folder_by_executable(&executable), scratch.0);
+    }
+
+    #[test]
+    fn the_nearest_folder_with_target_wins() {
+        let scratch = Scratch::new("nearest");
+        fs::create_dir_all(scratch.0.join("target")).unwrap();
+        let project = scratch.0.join("crates").join("app");
+        let build = project.join("target").join("release");
+        fs::create_dir_all(&build).unwrap();
+        fs::write(build.join(".cargo-lock"), "").unwrap();
+        let executable = executable_in(&build);
+        assert_eq!(get_app_root_folder_by_executable(&executable), project);
+    }
+
+    #[test]
+    fn running_executable_path_exists() {
+        use crate::get_executable_path::get_executable_path;
+
+        assert!(get_executable_path().is_file());
+        assert_eq!(try_get_executable_path().unwrap(), get_executable_path());
+    }
+
+    #[test]
+    fn errors_print_the_path_and_chain_the_io_error() {
+        use std::error::Error as _;
+
+        let path = PathBuf::from("some").join("app");
+        let shown = path.display().to_string();
+        let cases = [
+            (
+                AppRootFolderError::ExecutableMissing { path: path.clone() },
+                "The executable does not exist: ",
+            ),
+            (
+                AppRootFolderError::NoParent { path: path.clone() },
+                "The executable has no parent folder: ",
+            ),
+            (
+                AppRootFolderError::NoTargetFolder { path: path.clone() },
+                "No parent folder with a 'target' folder for: ",
+            ),
+            (
+                AppRootFolderError::RootMissing { path },
+                "The main folder does not exist: ",
+            ),
+        ];
+        for (error, prefix) in cases {
+            assert_eq!(error.to_string(), format!("{prefix}{shown}"));
+            assert!(error.source().is_none(), "{error:?}");
+        }
+
+        let unknown = AppRootFolderError::ExecutableUnknown(std::io::Error::other("no proc"));
+        assert_eq!(
+            unknown.to_string(),
+            "the path of the executable is unknown: no proc"
+        );
+        assert_eq!(unknown.source().unwrap().to_string(), "no proc");
+    }
+
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        /// Each generated case gets its own scratch folder.
+        static CASE: AtomicUsize = AtomicUsize::new(0);
+
+        fn scratch() -> Scratch {
+            Scratch::new(&format!("prop_{}", CASE.fetch_add(1, Ordering::Relaxed)))
+        }
+
+        /// A folder name that is never `target` (a folder named `target` on the way would be a real target folder).
+        fn name() -> impl Strategy<Value = String> {
+            "[a-z0-9_-]{1,8}".prop_filter("not target", |name| name != "target")
+        }
+
+        fn folders(max: usize) -> impl Strategy<Value = Vec<String>> {
+            proptest::collection::vec(name(), 0..=max)
+        }
+
+        proptest! {
+            // Every case touches the file system: fewer cases than the default 256.
+            #![proptest_config(ProptestConfig::with_cases(48))]
+
+            /// A build folder at any depth below `target` gives the project folder.
+            #[test]
+            fn any_build_folder_gives_the_project(project in folders(3), below_target in folders(3)) {
+                let scratch = scratch();
+                let root = scratch.0.join(project.iter().collect::<PathBuf>());
+                let build = root.join("target").join(below_target.iter().collect::<PathBuf>());
+                fs::create_dir_all(&build).unwrap();
+                fs::write(build.join(".cargo-lock"), "").unwrap();
+                let executable = executable_in(&build);
+                prop_assert_eq!(try_get_app_root_folder_by_executable(&executable).unwrap(), root);
+            }
+
+            /// Without the cargo marker the executable's own folder is the root, even inside `target`.
+            #[test]
+            fn without_the_marker_the_folder_of_the_executable_is_the_root(
+                above in folders(3),
+                in_target in any::<bool>(),
+                below in folders(3),
+            ) {
+                let scratch = scratch();
+                let mut folder = scratch.0.join(above.iter().collect::<PathBuf>());
+                if in_target {
+                    folder.push("target");
+                }
+                folder.extend(&below);
+                fs::create_dir_all(&folder).unwrap();
+                let executable = executable_in(&folder);
+                prop_assert_eq!(try_get_app_root_folder_by_executable(&executable).unwrap(), folder);
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@
 [![crates.io](https://img.shields.io/crates/v/app_root_folder.svg)](https://crates.io/crates/app_root_folder)
 [![docs.rs](https://img.shields.io/docsrs/app_root_folder)](https://docs.rs/app_root_folder)
 [![license: ISC](https://img.shields.io/crates/l/app_root_folder.svg)](LICENSE.txt)
+[![MSRV](https://img.shields.io/crates/msrv/app_root_folder.svg)](Cargo.toml)
 
 Allows you to get the root folder path of the app.
 
@@ -72,8 +73,14 @@ just q-check     # the full gate: hooks (fmt, clippy, tests, docs), cargo deny, 
 just             # all recipes
 ```
 
-Release: [CHANGELOG.md](CHANGELOG.md), then a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which publishes to
-crates.io by trusted publishing. Rules for contributors and agents: [AGENTS.md](AGENTS.md).
+Release: a pull request that moves `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) to the new version and bumps
+`Cargo.toml`. When it lands on `main`, `.github/workflows/release.yml` sees the untagged version, runs the checks
+(including `cargo semver-checks`), publishes to crates.io by trusted publishing, and creates the `vX.Y.Z` tag and the
+GitHub release from the changelog. Rules for contributors and agents: [AGENTS.md](AGENTS.md).
+
+CI (`.github/workflows/ci.yml`) runs on every pull request: the prek gate (format, clippy, tests, rustdoc, zizmor,
+markdownlint, gitleaks), tests and clippy on Linux, macOS and Windows, a check on the MSRV, `cargo deny` and a publish
+dry run. The tests include property tests (proptest) over generated folder layouts.
 
 ## Other
 
