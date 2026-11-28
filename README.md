@@ -1,6 +1,6 @@
 # App root folder
 
-[![CI](https://github.com/Alirex/rs_lib_i_app_root_folder/actions/workflows/ci.yml/badge.svg)](https://github.com/Alirex/rs_lib_i_app_root_folder/actions/workflows/ci.yml)
+[![CI](https://github.com/evocaslab/rs_lib_i_app_root_folder/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/rs_lib_i_app_root_folder/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/app_root_folder.svg)](https://crates.io/crates/app_root_folder)
 [![docs.rs](https://img.shields.io/docsrs/app_root_folder)](https://docs.rs/app_root_folder)
 [![license: ISC](https://img.shields.io/crates/l/app_root_folder.svg)](LICENSE.txt)

@@ -7,7 +7,7 @@ rust-version = "1.85"
 description = "Get the path to the app root folder (the folder of the executable, or of the project when run from target/)"
 license = "ISC"
 documentation = "https://docs.rs/app_root_folder"
-repository = "https://github.com/Alirex/rs_lib_i_app_root_folder"
+repository = "https://github.com/evocaslab/rs_lib_i_app_root_folder"
 readme = "README.md"
 include = ["/src", "/README.md", "/LICENSE.txt", "/CHANGELOG.md"]
 
