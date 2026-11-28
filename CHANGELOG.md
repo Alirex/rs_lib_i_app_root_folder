@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Git history rewritten on 2026-11-28 to replace a personal commit e-mail: every commit SHA changed, and the tags
+  `v0.1.0` and `v0.1.1` keep their names but point at the rewritten commits. Published crates on crates.io are
+  unchanged; a `git` dependency pinned by `rev` needs the tag instead. A clone from before that date needs
+  `git fetch --force --tags` and a reset of `main`.
+
 ### Added
 
 - `try_get_executable_path`, `try_get_app_root_folder_by_executable` and `try_get_app_root_folder`: the same
