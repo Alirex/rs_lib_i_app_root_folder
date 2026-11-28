@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The repository moved from `Alirex` to `evocaslab` (GitHub redirects the old URLs): `repository` in `Cargo.toml`,
+  the README badge and the links name the new owner, and the crates.io trusted publisher must name owner `evocaslab`.
 - Git history rewritten on 2026-11-28 to replace a personal commit e-mail: every commit SHA changed, and the tags
   `v0.1.0` and `v0.1.1` keep their names but point at the rewritten commits. Published crates on crates.io are
   unchanged; a `git` dependency pinned by `rev` needs the tag instead. A clone from before that date needs
@@ -50,6 +52,6 @@ All notable changes to this project are documented here. The format follows
 
 First release on crates.io (the source is the commit `e561dc0`; there was no git tag, `v0.1.0` now points to it).
 
-[Unreleased]: https://github.com/Alirex/rs_lib_i_app_root_folder/compare/v0.1.1...HEAD
-[0.1.1]: https://github.com/Alirex/rs_lib_i_app_root_folder/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/Alirex/rs_lib_i_app_root_folder/releases/tag/v0.1.0
+[Unreleased]: https://github.com/evocaslab/rs_lib_i_app_root_folder/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/evocaslab/rs_lib_i_app_root_folder/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/evocaslab/rs_lib_i_app_root_folder/releases/tag/v0.1.0

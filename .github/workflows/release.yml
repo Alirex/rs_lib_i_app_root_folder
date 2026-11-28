@@ -73,7 +73,7 @@ jobs:
   publish:
     needs: [plan, verify]
     runs-on: ubuntu-latest
-    # Trusted publishing: the crates.io publisher is owner Alirex, repo rs_lib_i_app_root_folder, workflow release.yml,
+    # Trusted publishing: the crates.io publisher is owner evocaslab, repo rs_lib_i_app_root_folder, workflow release.yml,
     # environment release.
     environment: release
     permissions:
