@@ -1,0 +1,62 @@
+# Brand source of truth for app_root_folder. Checked with `brandforge check .` (nothing is built yet).
+# Prose: ../docs/brand.md. The display name lives only here (`name`).
+schema: 1
+languages:
+  - { code: en, label: EN, name: English }
+default_language: en
+name:
+  en: app_root_folder
+tagline:
+  en: "Find home, wherever the binary runs."
+mission:
+  en: "Give a Rust application its root folder: next to the executable, or the project folder during cargo runs."
+vision:
+  en: "An app finds its own files the same way in development and in production."
+roles:
+  paper: { light: "#FFFFFF", dark: "#12160F", meaning: { en: Page background } }
+  ink:
+    {
+      light: "#18200F",
+      dark: "#E9EFE1",
+      meaning: { en: Body text and the mark },
+    }
+  muted: { light: "#4F5A43", dark: "#B2BEA4", meaning: { en: Secondary text } }
+  primary:
+    {
+      light: "#3F6B12",
+      dark: "#A6D96A",
+      meaning: { en: "The one accent: links and the mark's dot" },
+    }
+  on-primary:
+    { light: "#FFFFFF", dark: "#12160F", meaning: { en: Text on the accent } }
+  focus:
+    { light: "#18200F", dark: "#E9EFE1", meaning: { en: Keyboard focus ring } }
+pairs:
+  - { fg: ink, bg: paper, kind: text, level: aaa, use: Body text }
+  - { fg: muted, bg: paper, kind: text, level: aa, use: Secondary text }
+  - { fg: primary, bg: paper, kind: text, level: aa, use: Links }
+  - {
+      fg: on-primary,
+      bg: primary,
+      kind: text,
+      level: aa,
+      use: Label on the accent,
+    }
+  - { fg: focus, bg: paper, kind: ui, level: aa, use: Focus ring }
+fonts:
+  mono:
+    family: JetBrains Mono
+    fallback: [ui-monospace, SFMono-Regular, Menlo, Consolas, monospace]
+    license: OFL-1.1
+    note: The name and code samples; the project is a developer tool.
+assets:
+  - { id: mark, form: mark, path: masters/mark.svg, label: { en: Mark } }
+  - {
+      id: small-mark,
+      form: small-mark,
+      path: masters/small-mark.svg,
+      label: { en: Small mark (16 to 24 px) },
+    }
+legal:
+  owner: Alirex
+  artwork_license: CC-BY-4.0
