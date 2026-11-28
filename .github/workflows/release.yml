@@ -1,15 +1,58 @@
 name: Release
 
+# Releases a version when it lands on main. A push whose Cargo.toml version has no `v<version>` tag yet runs the
+# checks, publishes to crates.io by trusted publishing, then tags the commit and creates the GitHub release from the
+# CHANGELOG.md section. Any other push stops after the plan job. To release: a pull request that moves `[Unreleased]`
+# to the new version and bumps Cargo.toml (AGENTS.md, Release).
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: read
 
+# Never cancel a release half-way; a second push waits.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      crate: ${{ steps.plan.outputs.crate }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release when the version has no tag yet
+        id: plan
+        run: |
+          metadata="$(cargo metadata --no-deps --format-version 1)"
+          crate="$(jq -r '.packages[0].name' <<<"$metadata")"
+          version="$(jq -r '.packages[0].version' <<<"$metadata")"
+          tag="v${version}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
+            release=false
+            echo "${tag} is already tagged: nothing to release"
+          else
+            release=true
+            echo "${tag} has no tag: releasing ${crate} ${version}"
+          fi
+          {
+            echo "release=${release}"
+            echo "crate=${crate}"
+            echo "version=${version}"
+            echo "tag=${tag}"
+          } >> "$GITHUB_OUTPUT"
+
   verify:
-    # Gate for the tag: version matches, tests pass.
+    # Gate for the release: changelog section, tests, a SemVer-compatible version bump, the package builds.
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -20,43 +63,61 @@ jobs:
           just-version: "1.59.0"
       - name: Tag equals the Cargo.toml version, changelog section exists
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: just rel-check "$TAG"
       - run: cargo test --locked
+      - name: The version bump matches the API change (against the last crates.io release)
+        uses: obi1kenobi/cargo-semver-checks-action@6b69fcf40e9b5fb17adeb57e4b6ecd020649a239 # v2.9
       - run: cargo publish --dry-run --locked
 
   publish:
-    needs: verify
+    needs: [plan, verify]
     runs-on: ubuntu-latest
-    # Trusted publishing: configure the publisher on crates.io (owner Alirex, repo rs_lib_i_app_root_folder, workflow release.yml, environment release).
+    # Trusted publishing: the crates.io publisher is owner Alirex, repo rs_lib_i_app_root_folder, workflow release.yml,
+    # environment release.
     environment: release
     permissions:
-      contents: read
-      id-token: write
+      contents: read # checkout
+      id-token: write # OIDC token for crates.io trusted publishing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Skip when this version is already on crates.io (a re-run after a failed GitHub release)
+        id: published
+        env:
+          CRATE: ${{ needs.plan.outputs.crate }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if curl -fsS -o /dev/null -A "${GITHUB_REPOSITORY} release workflow" \
+            "https://crates.io/api/v1/crates/${CRATE}/${VERSION}"; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        if: steps.published.outputs.already == 'false'
         id: auth
-      - run: cargo publish --locked
+      - if: steps.published.outputs.already == 'false'
+        run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
   github-release:
-    needs: publish
+    # Tags the released commit and publishes the changelog section as the release notes.
+    needs: [plan, publish]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # create the tag and the GitHub release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Create the GitHub release from the changelog section
+      - name: Create the tag and the GitHub release from the changelog section
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          version="${TAG#v}"
-          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md --verify-tag
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
