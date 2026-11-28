@@ -50,6 +50,17 @@ app.
 
 Less boilerplate code. Call the function and get the result.
 
+## Use with AI agents
+
+The repo ships one agent skill, [skills/app-root-folder/SKILL.md](skills/app-root-folder/SKILL.md): which function to
+call at start-up and the build-folder rule. It runs no scripts and fetches nothing. Copy the `skills/app-root-folder`
+folder into your agent's skills directory (for Claude Code, `.claude/skills/`) to use it. The rules for agents that
+change this repo are in [AGENTS.md](AGENTS.md); the design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## License
+
+ISC, see [LICENSE.txt](LICENSE.txt). The brand artwork in `brand/` is CC-BY-4.0 ([brand book](docs/brand.md)).
+
 ## 🛠️ Dev
 
 Tools: [just](https://just.systems), [prek](https://github.com/j178/prek), Rust via rustup (the toolchain is pinned in
