@@ -7,7 +7,12 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      actions:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: cargo
     directory: /
@@ -16,7 +21,12 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      cargo:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: pre-commit
     directory: /
@@ -25,5 +35,10 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      hooks:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
         patterns: ["*"]
