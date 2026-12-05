@@ -40,7 +40,7 @@ repos:
         files: \.(json|ya?ml|md)$
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.31.1
+    rev: v1.33.1
     hooks:
       - id: zizmor
 
